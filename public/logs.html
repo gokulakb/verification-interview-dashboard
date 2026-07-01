@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Logs Viewer</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="topbar no-print">
+      <div class="brand-block">
+        <p class="eyebrow">Operations Log Viewer</p>
+        <h1>Recent Logs</h1>
+        <p class="subheading">Offer, verification, interview, and export activity</p>
+      </div>
+      <div class="topbar-actions">
+        <a class="ghost-btn" href="/">Back to Dashboard</a>
+      </div>
+    </header>
+    <main class="container">
+      <section class="panel">
+        <h2>Recent Activity</h2>
+        <div id="logsContent" class="dictionary-panel"></div>
+      </section>
+    </main>
+    <script>
+      async function loadLogs() {
+        const response = await fetch('/api/logs');
+        const logs = await response.json();
+        const content = document.getElementById('logsContent');
+        content.innerHTML = logs.length ? logs.map((entry) => `
+          <div class="dictionary-item">
+            <strong>${entry.level}</strong>
+            <p>${entry.message}</p>
+            <small>${entry.timestamp}</small>
+          </div>`).join('') : '<div class="empty-state">No logs available.</div>';
+      }
+      loadLogs();
+    </script>
+  </body>
+</html>

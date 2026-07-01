@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Verification & Interview Dashboard</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <div id="loadingOverlay" class="loading-overlay"><div class="spinner"></div></div>
+    <div id="toastContainer" class="toast-container"></div>
+
+    <header class="topbar no-print">
+      <div class="brand-block">
+        <p class="eyebrow">Executive Verification Center</p>
+        <h1>Verification & Interview Scheduling Dashboard</h1>
+        <p class="subheading">Live Offer → Acceptance Analytics • Trusted Verification • Interview Tracking</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="header-meta">
+          <div class="clock" id="liveClock">--:--</div>
+          <div class="last-updated">
+            <span class="label">Last Updated</span>
+            <span id="lastUpdated">--</span>
+          </div>
+        </div>
+        <button id="refreshBtn">Refresh</button>
+        <button id="logsBtn">View Logs</button>
+        <button id="exportBtn">Export CSV</button>
+        <button id="printBtn">Print Report</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="panel hero no-print">
+        <div>
+          <h2>Executive Command Center</h2>
+          <p>Monitor verification confidence, interview flow, and acceptance momentum with board-ready views and trusted metrics.</p>
+        </div>
+        <div class="hero-grid">
+          <div class="hero-card">
+            <h3>Create Offer</h3>
+            <form id="offerForm" class="stack-form">
+              <input id="offerCandidateInput" placeholder="Candidate Name" required />
+              <input id="offerCompanyInput" placeholder="Company" required />
+              <input id="offerDateInput" type="date" required />
+              <select id="offerStatusInput">
+                <option value="pending">Pending</option>
+                <option value="signed">Signed</option>
+                <option value="accepted">Accepted</option>
+                <option value="rejected">Rejected</option>
+              </select>
+              <button type="submit">Create Offer</button>
+            </form>
+          </div>
+          <div class="hero-card">
+            <h3>Interview Scheduler</h3>
+            <form id="interviewForm" class="stack-form">
+              <input id="interviewCandidateInput" placeholder="Candidate Name" required />
+              <input id="interviewCompanyInput" placeholder="Company" required />
+              <input id="interviewDateInput" type="date" required />
+              <select id="interviewModeInput">
+                <option value="Video">Video</option>
+                <option value="In Person">In Person</option>
+                <option value="Phone">Phone</option>
+              </select>
+              <select id="interviewStatusInput">
+                <option value="scheduled">Scheduled</option>
+                <option value="pending">Pending</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <button type="submit">Create Interview</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="statusBanner" class="status-banner" hidden></section>
+
+      <section class="panel executive-summary no-print">
+        <div class="panel-heading">
+          <h3>Executive Summary</h3>
+          <span class="muted">Auto-generated from SQLite</span>
+        </div>
+        <div id="executiveSummary" class="summary-list"></div>
+      </section>
+
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <section class="grid two-col">
+        <article class="panel chart-card">
+          <div class="panel-heading">
+            <h3>Offer → Acceptance Funnel</h3>
+            <span class="muted">Conversion and drop-off</span>
+          </div>
+          <canvas id="funnelChart"></canvas>
+          <div id="funnelSummary" class="summary-list"></div>
+        </article>
+        <article class="panel chart-card">
+          <div class="panel-heading">
+            <h3>Interview Dashboard</h3>
+            <span class="muted">Scheduling health and next steps</span>
+          </div>
+          <canvas id="interviewChart"></canvas>
+          <canvas id="interviewBarChart"></canvas>
+          <div id="interviewTimeline" class="timeline-list"></div>
+        </article>
+      </section>
+
+      <section class="grid two-col">
+        <article class="panel chart-card">
+          <div class="panel-heading">
+            <h3>Verification Trend</h3>
+            <span class="muted">Verified vs tampered offers over time</span>
+          </div>
+          <canvas id="verificationTrendChart"></canvas>
+        </article>
+        <article class="panel chart-card">
+          <div class="panel-heading">
+            <h3>Pending Offer Aging</h3>
+            <span class="muted">Days pending by candidate risk</span>
+          </div>
+          <div id="agingPanel" class="timeline-list"></div>
+        </article>
+      </section>
+
+      <section class="grid three-col">
+        <article class="panel">
+          <div class="panel-heading">
+            <h3>Decision Insights</h3>
+            <span class="muted">Generated from current SQLite data</span>
+          </div>
+          <div id="insightsList" class="insight-list"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading">
+            <h3>Dashboard Health</h3>
+            <span class="muted">Freshness and data quality</span>
+          </div>
+          <div id="healthPanel" class="health-list"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading">
+            <h3>Metric Dictionary</h3>
+            <span class="muted">Definitions and formulas</span>
+          </div>
+          <button id="dictionaryToggle" class="ghost-btn">Toggle Dictionary</button>
+          <div id="dictionaryPanel" class="dictionary-panel hidden"></div>
+        </article>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="table-toolbar no-print">
+          <div class="toolbar-left">
+            <input id="searchInput" placeholder="Search candidates, companies, or statuses" />
+          </div>
+          <div class="toolbar-right">
+            <button id="verifyOfferBtn">Verify Offer</button>
+          </div>
+        </div>
+        <div class="filter-grid no-print">
+          <select id="filterStatus"><option value="">Status</option></select>
+          <select id="filterCompany"><option value="">Company</option></select>
+          <select id="filterMode"><option value="">Interview Mode</option></select>
+          <select id="filterVerification"><option value="">Verification</option></select>
+          <input id="filterStartDate" type="date" />
+          <input id="filterEndDate" type="date" />
+          <select id="filterAcceptance"><option value="">Acceptance Status</option></select>
+          <button id="clearFiltersBtn" class="ghost-btn">Clear Filters</button>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th data-sort="candidate_name">Candidate</th>
+                <th data-sort="company">Company</th>
+                <th data-sort="status">Status</th>
+                <th data-sort="offer_date">Offer Date</th>
+                <th data-sort="interview_date">Interview Date</th>
+                <th data-sort="mode">Interview Mode</th>
+                <th data-sort="verified">Verification</th>
+                <th data-sort="accepted_date">Acceptance Date</th>
+                <th>Hash</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="offersTableBody"></tbody>
+          </table>
+        </div>
+        <div id="paginationControls" class="pagination-controls no-print"></div>
+      </section>
+    </main>
+
+    <footer class="panel footer no-print">
+      <div>
+        <strong>Verification & Interview Scheduling Dashboard</strong>
+        <p>Built with Node.js • Express.js • SQLite • Chart.js</p>
+      </div>
+      <div class="muted">Generated <span id="generatedDate"></span> • <span id="generatedTime"></span></div>
+    </footer>
+
+    <div id="verificationModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Verification Report</h3>
+          <button id="closeModalBtn" class="ghost-btn">Close</button>
+        </div>
+        <div id="verificationContent" class="modal-body"></div>
+      </div>
+    </div>
+
+    <script src="/script.js"></script>
+  </body>
+</html>
